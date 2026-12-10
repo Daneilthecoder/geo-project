@@ -1,128 +1,554 @@
 <!DOCTYPE html>
-<html lang="en">
+<html>
 <head>
+
 <meta charset="utf-8">
+
+<title>Earth Explorer</title>
 
 <script src="https://cesium.com/downloads/cesiumjs/releases/1.118/Build/Cesium/Cesium.js"></script>
 
 <link
-href="https://cesium.com/downloads/cesiumjs/releases/1.118/Build/Cesium/Widgets/widgets.css"
-rel="stylesheet">
+rel="stylesheet"
+href="https://cesium.com/downloads/cesiumjs/releases/1.118/Build/Cesium/Widgets/widgets.css">
 
 <style>
-html, body, #cesiumContainer {
-    width: 100%;
-    height: 100%;
-    margin: 0;
-    padding: 0;
-    overflow: hidden;
+
+html,
+body,
+#cesiumContainer{
+width:100%;
+height:100%;
+margin:0;
+padding:0;
+overflow:hidden;
 }
 
-#infoBox {
-    position: absolute;
-    top: 10px;
-    left: 10px;
-    z-index: 1000;
+#panel{
 
-    background: rgba(0,0,0,0.8);
-    color: white;
+position:absolute;
+top:12px;
+left:12px;
+z-index:1000;
 
-    padding: 15px;
+width:320px;
 
-    border-radius: 10px;
+background:rgba(0,0,0,0.75);
 
-    font-family: Arial, sans-serif;
+color:white;
 
-    min-width: 250px;
+padding:15px;
+
+border-radius:12px;
+
+font-family:Arial;
+
+backdrop-filter:blur(8px);
+
 }
+
+button{
+
+width:100%;
+
+padding:10px;
+
+margin-top:6px;
+
+border:none;
+
+border-radius:8px;
+
+background:#2563eb;
+
+color:white;
+
+cursor:pointer;
+
+}
+
+button:hover{
+
+background:#3b82f6;
+
+}
+
+.section{
+
+margin-top:12px;
+
+padding-top:12px;
+
+border-top:1px solid rgba(255,255,255,0.2);
+
+}
+
 </style>
+
 </head>
 
 <body>
 
 <div id="cesiumContainer"></div>
 
-<div id="infoBox">
-    <b>Latitude:</b> - <br>
-    <b>Longitude:</b> - <br>
-    <b>North/South Hemisphere:</b> - <br>
-    <b>East/West Hemisphere:</b> -
+<div id="panel">
+
+<h2>🌍 Earth Explorer</h2>
+
+<div id="coords">
+
+Move mouse over Earth
+
+</div>
+
+<div class="section">
+
+<button id="pointA">
+
+Select Point A
+
+</button>
+
+<button id="pointB">
+
+Select Point B
+
+</button>
+
+<button id="clearPoints">
+
+Clear Points
+
+</button>
+
+</div>
+
+<div class="section">
+
+<div id="pointInfo">
+
+Point A: Not Selected
+
+<br><br>
+
+Point B: Not Selected
+
+</div>
+
+</div>
+
+<div class="section">
+
+<div id="solarResult">
+
+Solar Time Calculator Ready
+
+</div>
+
+</div>
+
+<div class="section">
+
+<button id="toggleEquator">
+
+Equator ON
+
+</button>
+
+<button id="toggleMeridian">
+
+Prime Meridian ON
+
+</button>
+
+<button id="toggleTropics">
+
+Tropics ON
+
+</button>
+
+<button id="togglePolar">
+
+Polar Circles ON
+
+</button>
+
+</div>
+
 </div>
 
 <script>
 
-Cesium.Ion.defaultAccessToken = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJub25jZSI6Ik9nN1V2VWZSX29tclJ4aHkiLCJqdGkiOiI2M2ZkM2U3NS02OWIyLTQ2YmMtYTViYy0zODdjOWFkNGJjMzgiLCJpZCI6NTY2MDc3LCJzdWIiOiJEYW5laWx0aGVjb2RlciIsImlzcyI6Imh0dHBzOi8vYXBpLmNlc2l1bS5jb20iLCJhdWQiOiJHRU8iLCJpYXQiOjE3OTY4OTI5OTN9.HCSlQOQTXCjxgXlK5tZz0Y6D1C8FtGeRfDbORZ1WdLk";
+Cesium.Ion.defaultAccessToken =
+"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJub25jZSI6Ik9nN1V2VWZSX29tclJ4aHkiLCJqdGkiOiI2M2ZkM2U3NS02OWIyLTQ2YmMtYTViYy0zODdjOWFkNGJjMzgiLCJpZCI6NTY2MDc3LCJzdWIiOiJEYW5laWx0aGVjb2RlciIsImlzcyI6Imh0dHBzOi8vYXBpLmNlc2l1bS5jb20iLCJhdWQiOiJHRU8iLCJpYXQiOjE3OTY4OTI5OTN9.HCSlQOQTXCjxgXlK5tZz0Y6D1C8FtGeRfDbORZ1WdLk";
 
-const viewer = new Cesium.Viewer("cesiumContainer", {
-    animation: false,
-    timeline: false
+const viewer =
+new Cesium.Viewer(
+"cesiumContainer",
+{
+animation:false,
+timeline:false
+}
+);
+
+let selectingA=false;
+let selectingB=false;
+
+let pointA=null;
+let pointB=null;
+
+let equatorEntities=[];
+let meridianEntities=[];
+let tropicEntities=[];
+let polarEntities=[];
+<script>
+
+function addLine(lat,color,array){
+
+const positions=[];
+
+for(let lon=-180;lon<=180;lon+=2){
+
+positions.push(
+Cesium.Cartesian3.fromDegrees(
+lon,
+lat
+)
+);
+
+}
+
+const line=viewer.entities.add({
+
+polyline:{
+positions:positions,
+width:3,
+material:color
+}
+
 });
 
-const infoBox = document.getElementById("infoBox");
+array.push(line);
+
+}
+
+function addMeridian(lon,color,array){
+
+const positions=[];
+
+for(let lat=-90;lat<=90;lat+=2){
+
+positions.push(
+Cesium.Cartesian3.fromDegrees(
+lon,
+lat
+)
+);
+
+}
+
+const line=viewer.entities.add({
+
+polyline:{
+positions:positions,
+width:3,
+material:color
+}
+
+});
+
+array.push(line);
+
+}
+
+addLine(0,Cesium.Color.RED,equatorEntities);
+
+addMeridian(
+0,
+Cesium.Color.GREEN,
+meridianEntities
+);
+
+addLine(
+23.5,
+Cesium.Color.YELLOW,
+tropicEntities
+);
+
+addLine(
+-23.5,
+Cesium.Color.YELLOW,
+tropicEntities
+);
+
+addLine(
+66.5,
+Cesium.Color.CYAN,
+polarEntities
+);
+
+addLine(
+-66.5,
+Cesium.Color.CYAN,
+polarEntities
+);
 
 const handler =
 new Cesium.ScreenSpaceEventHandler(
-    viewer.scene.canvas
+viewer.scene.canvas
 );
 
-handler.setInputAction(function(movement){
+handler.setInputAction(
+function(movement){
 
-    const cartesian =
-        viewer.camera.pickEllipsoid(
-            movement.endPosition,
-            viewer.scene.globe.ellipsoid
-        );
+const cartesian=
+viewer.camera.pickEllipsoid(
+movement.endPosition
+);
 
-    if (!cartesian) return;
+if(!cartesian)return;
 
-    const cartographic =
-        Cesium.Cartographic.fromCartesian(
-            cartesian
-        );
+const cartographic=
+Cesium.Cartographic.fromCartesian(
+cartesian
+);
 
-    const latitude =
-        Cesium.Math.toDegrees(
-            cartographic.latitude
-        );
+const lat=
+Cesium.Math.toDegrees(
+cartographic.latitude
+);
 
-    const longitude =
-        Cesium.Math.toDegrees(
-            cartographic.longitude
-        );
+const lon=
+Cesium.Math.toDegrees(
+cartographic.longitude
+);
 
-    let northSouth =
-        latitude >= 0
-        ? "Northern Hemisphere"
-        : "Southern Hemisphere";
+const ns=
 
-    let eastWest =
-        longitude >= 0
-        ? "Eastern Hemisphere"
-        : "Western Hemisphere";
+lat>=0
+?
+"Northern Hemisphere"
+:
+"Southern Hemisphere";
 
-    infoBox.innerHTML = `
-        <b>Latitude:</b>
-        ${Math.abs(latitude).toFixed(2)}°
-        ${latitude >= 0 ? "N" : "S"}
-        <br>
+const ew=
 
-        <b>Longitude:</b>
-        ${Math.abs(longitude).toFixed(2)}°
-        ${longitude >= 0 ? "E" : "W"}
-        <br>
+lon>=0
+?
+"Eastern Hemisphere"
+:
+"Western Hemisphere";
 
-        <b>North/South Hemisphere:</b>
-        ${northSouth}
-        <br>
+document.getElementById(
+"coords"
+).innerHTML=
 
-        <b>East/West Hemisphere:</b>
-        ${eastWest}
-    `;
+`
+<b>Latitude:</b>
+${Math.abs(lat).toFixed(2)}°
+${lat>=0?"N":"S"}
+
+<br><br>
+
+<b>Longitude:</b>
+${Math.abs(lon).toFixed(2)}°
+${lon>=0?"E":"W"}
+
+<br><br>
+
+${ns}
+
+<br>
+
+${ew}
+`;
 
 },
-Cesium.ScreenSpaceEventType.MOUSE_MOVE);
+Cesium.ScreenSpaceEventType.MOUSE_MOVE
+);
+
+document
+.getElementById(
+"pointA"
+)
+.onclick=function(){
+
+selectingA=true;
+selectingB=false;
+
+};
+
+document
+.getElementById(
+"pointB"
+)
+.onclick=function(){
+
+selectingB=true;
+selectingA=false;
+
+};
+
+document
+.getElementById(
+"clearPoints"
+)
+.onclick=function(){
+
+pointA=null;
+pointB=null;
+
+document
+.getElementById(
+"pointInfo"
+)
+.innerHTML=
+
+`
+Point A: Not Selected
+
+<br><br>
+
+Point B: Not Selected
+`;
+
+};
+
+handler.setInputAction(
+function(click){
+
+const cartesian=
+viewer.camera.pickEllipsoid(
+click.position
+);
+
+if(!cartesian)return;
+
+const c=
+Cesium.Cartographic.fromCartesian(
+cartesian
+);
+
+const lat=
+Cesium.Math.toDegrees(
+c.latitude
+);
+
+const lon=
+Cesium.Math.toDegrees(
+c.longitude
+);
+
+if(selectingA){
+
+pointA={lat,lon};
+selectingA=false;
+
+}
+
+if(selectingB){
+
+pointB={lat,lon};
+selectingB=false;
+
+}
+
+document
+.getElementById(
+"pointInfo"
+)
+.innerHTML=
+
+`
+Point A:
+${pointA?pointA.lat.toFixed(2):"-"}°
+,
+${pointA?pointA.lon.toFixed(2):"-"}°
+
+<br><br>
+
+Point B:
+${pointB?pointB.lat.toFixed(2):"-"}°
+,
+${pointB?pointB.lon.toFixed(2):"-"}°
+`;
+
+if(pointA&&pointB){
+
+const diff=
+Math.abs(
+pointA.lon-pointB.lon
+);
+
+const hours=
+diff/15;
+
+document
+.getElementById(
+"solarResult"
+)
+.innerHTML=
+
+`
+Longitude Difference
+
+${diff.toFixed(2)}°
+
+<br><br>
+
+Solar Time Difference
+
+${hours.toFixed(2)}
+Hours
+`;
+
+}
+
+},
+Cesium.ScreenSpaceEventType.LEFT_CLICK
+);
+
+function toggleGroup(arr){
+
+arr.forEach(entity=>{
+
+entity.show=!entity.show;
+
+});
+
+}
+
+document
+.getElementById(
+"toggleEquator"
+)
+.onclick=()=>toggleGroup(
+equatorEntities
+);
+
+document
+.getElementById(
+"toggleMeridian"
+)
+.onclick=()=>toggleGroup(
+meridianEntities
+);
+
+document
+.getElementById(
+"toggleTropics"
+)
+.onclick=()=>toggleGroup(
+tropicEntities
+);
+
+document
+.getElementById(
+"togglePolar"
+)
+.onclick=()=>toggleGroup(
+polarEntities
+);
 
 </script>
-
-</body>
-</html>
+</script>
