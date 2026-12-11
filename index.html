@@ -12,7 +12,35 @@ href="https://cesium.com/downloads/cesiumjs/releases/1.118/Build/Cesium/Widgets/
 rel="stylesheet">
 
 <style>
+#cursorMarker {
+    position: absolute;
+    width: 20px;
+    height: 20px;
+    pointer-events: none;
+    z-index: 9999;
+    transform: translate(-50%, -50%);
+}
 
+#cursorMarker::before,
+#cursorMarker::after {
+    content: "";
+    position: absolute;
+    background: red;
+}
+
+#cursorMarker::before {
+    width: 20px;
+    height: 2px;
+    left: 0;
+    top: 9px;
+}
+
+#cursorMarker::after {
+    width: 2px;
+    height: 20px;
+    left: 9px;
+    top: 0;
+}
 html,
 body,
 #cesiumContainer{
@@ -558,6 +586,6 @@ Cesium.ScreenSpaceEventType.LEFT_CLICK
 );
 
 </script>
-
+<div id="cursorMarker"></div>
 </body>
 </html>
